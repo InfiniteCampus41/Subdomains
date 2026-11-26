@@ -465,22 +465,70 @@ const a = "object"
     hosturl2 = "https://" + window.location.host + "/";
   }
 function linkify(text) {
-    const urlRegex = /(https?:\/\/[^\s]+)/g;
-    return text.replace(urlRegex, url => {
-        let newUrl = url;
+    const frag = document.createDocumentFragment();
+    const str = String(text == null ? "" : text);
+    const urlRegex = /https?:\/\/[^\s]+/g;
+    let last = 0;
+    let m;
+    while ((m = urlRegex.exec(str)) !== null) {
+        const raw = m[0];
+        let href = raw;
         try {
-            const parsed = new URL(url);
-            if (
-                parsed.hostname === "nettleweb.com" &&
-                parsed.pathname.startsWith("/join")
-            ) {
+            const parsed = new URL(raw);
+            if (parsed.protocol !== "http:" && parsed.protocol !== "https:")
+                continue;
+            if (parsed.hostname === "nettleweb.com" && parsed.pathname.startsWith("/join")) {
                 parsed.hostname = "net.infinitecampus.xyz";
-                newUrl = parsed.toString();
+                href = parsed.toString();
             }
         } catch {
+            continue;
         }
-        return `<a href="${newUrl}" target="_blank" style="color:dodgerblue;" rel="noopener noreferrer">${newUrl}</a>`;
-    });
+        if (m.index > last)
+            frag.appendChild(document.createTextNode(str.slice(last, m.index)));
+        const a = document.createElement("a");
+        a.href = href;
+        a.target = "_blank";
+        a.rel = "noopener noreferrer nofollow";
+        a.style.color = "dodgerblue";
+        a.textContent = href;
+        frag.appendChild(a);
+        last = m.index + raw.length;
+    }
+    if (last < str.length)
+        frag.appendChild(document.createTextNode(str.slice(last)));
+    return frag;
+}
+function notifyLine(el, user, suffix) {
+    const b = document.createElement("b");
+    b.textContent = user;
+    el.replaceChildren(b, document.createTextNode(suffix));
+}
+function setAvatarButton(btn, src) {
+    clearAvatarButton(btn);
+    const img = document.createElement("img");
+    img.setAttribute("data-avatar", "");
+    img.alt = "Profile picture";
+    img.draggable = false;
+    img.decoding = "async";
+    img.referrerPolicy = "no-referrer";
+    img.src = src;
+    img.style.display = "block";
+    img.style.width = "100%";
+    img.style.height = "100%";
+    img.style.objectFit = "cover";
+    img.style.borderRadius = "inherit";
+    img.style.pointerEvents = "none";
+    btn.style.backgroundImage = "none";
+    btn.style.padding = "0";
+    btn.style.overflow = "hidden";
+    btn.appendChild(img);
+}
+function clearAvatarButton(btn) {
+    for (const img of btn.querySelectorAll("img[data-avatar]"))
+        img.remove();
+    for (const p of ["background-image", "background-size", "border", "height", "width", "padding", "overflow"])
+        btn.style.removeProperty(p);
 }
 function decodeSnowflake(id) {
     const discordEpoch = 1420070400000n;
@@ -10059,7 +10107,7 @@ function logToConsole(txt) {
                 if (q.appendChild(k),
                 b.length > 0) {
                     const e = T(n);
-                    if (e.innerHTML = linkify(b),
+                    if (e.replaceChildren(linkify(b)),
                     q.appendChild(e),
                     null != ag && d === ag) {
                         {
@@ -10104,7 +10152,7 @@ function logToConsole(txt) {
                                 k.onclick = () => {
                                     f.remove(),
                                     d.disabled = !1,
-                                    e.innerHTML = b
+                                    e.replaceChildren(linkify(b))
                                 }
                                 ,
                                 d.disabled = !0,
@@ -11538,7 +11586,7 @@ function logToConsole(txt) {
                     if (r.appendChild(k),
                     b.length > 0) {
                         const e = T(n);
-                        if (e.innerHTML = linkify(b),
+                        if (e.replaceChildren(linkify(b)),
                         r.appendChild(e),
                         null != ag && (hO || d === ag)) {
                             {
@@ -11583,7 +11631,7 @@ function logToConsole(txt) {
                                     j.onclick = () => {
                                         f.remove(),
                                         d.disabled = !1,
-                                        e.innerHTML = b
+                                        e.replaceChildren(linkify(b))
                                     }
                                     ,
                                     d.disabled = !0,
@@ -11699,7 +11747,7 @@ function logToConsole(txt) {
                             });
                             for (const a of hA)
                                 a.removeAttribute(ei);
-                            hl.setAttribute(fk, "grinfo"),
+                            clearAvatarButton(hl), hl.setAttribute(fk, "grinfo"),
                             hl.title = "View channel info",
                             hl.onclick = () => {
                                 null != as && as();
@@ -11802,8 +11850,7 @@ function logToConsole(txt) {
                                 a.removeAttribute(ei);
                             hl.setAttribute(fk, "profile"),
                             hl.title = "View User Profile",
-                            hl.style.backgroundImage = `url("${y(f)}")`;
-                            hl.style.backgroundSize = "100%";
+                            setAvatarButton(hl, y(f));
                             hl.style.border = "4px solid #666";
                             hl.style.height = "27px";
                             hl.style.width = "27px";
@@ -11915,7 +11962,7 @@ function logToConsole(txt) {
                     hi.innerHTML = c,
                     hk.innerHTML = "Server",
                     hq.style.display = i,
-                    hl.setAttribute(fk, "discord"),
+                    clearAvatarButton(hl), hl.setAttribute(fk, "discord"),
                     hl.title = "Open chat in Discord",
                     hl.onclick = () => {
                         A("https://discord.com/api/guilds/998658232207814667/widget.json", dG).then(a => {
@@ -12024,7 +12071,7 @@ function logToConsole(txt) {
                         hi.innerHTML = c,
                         hk.innerHTML = "Messages",
                         hq.style.display = da,
-                        hl.removeAttribute(fk);
+                        hl.removeAttribute(fk), clearAvatarButton(hl);
                         try {
                             for (const {id: a, name: b, mode: c, code: d, users: e, unread: f} of await C(27, af))
                                 if (c === b6) {
@@ -12242,7 +12289,7 @@ function logToConsole(txt) {
                     const a = T(l)
                       , b = T(cf);
                     b.type = p,
-                    b.value = hE.innerHTML,
+                    b.value = hE.textContent,
                     b.required = !0,
                     b.minLength = 2,
                     b.maxLength = 30,
@@ -12332,8 +12379,8 @@ function logToConsole(txt) {
                     hL = fq + b,
                     hK = d || void 0,
                     hI = e,
-                    hk.innerHTML = hJ = a,
-                    hi.innerHTML = "<div>Send a message to start a new chat with " + a + ".</div>";
+                    hk.textContent = hJ = a,
+                    hi.replaceChildren(Object.assign(T(l), {textContent: "Send a message to start a new chat with " + a + "."}));
                     for (const a of hA)
                         a.removeAttribute(ei)
                 }
@@ -12448,7 +12495,7 @@ function logToConsole(txt) {
                     hi.innerHTML = c,
                     hk.innerHTML = fz,
                     hq.style.display = i,
-                    hl.removeAttribute(fk),
+                    hl.removeAttribute(fk), clearAvatarButton(hl),
                     hm.onfocus = hi.onscrollend = az = aA = aC = null,
                     i1.length < 2)
                         for (const a of i3)
@@ -12572,7 +12619,7 @@ function logToConsole(txt) {
                                         c.textContent = b.text;
                                         break;
                                     case 1:
-                                        c.innerHTML = fA + b.user + "</b> sent a direct message to you.",
+                                        notifyLine(c, b.user, " sent a direct message to you."),
                                         a.onclick = () => {
                                             C(1, b.fuid).then(a => {
                                                 am(a).catch(a => {
@@ -12588,7 +12635,7 @@ function logToConsole(txt) {
                                         ;
                                         break;
                                     case 2:
-                                        c.innerHTML = fA + b.user + "</b> mentioned you in a chat channel.",
+                                        notifyLine(c, b.user, " mentioned you in a chat channel."),
                                         a.onclick = () => {
                                             ap(b.chId).catch(a => {
                                                 g(fB + a)
@@ -12598,7 +12645,7 @@ function logToConsole(txt) {
                                         ;
                                         break;
                                     case 3:
-                                        c.innerHTML = fA + b.user + "</b> mentioned you in a game comment.",
+                                        notifyLine(c, b.user, " mentioned you in a game comment."),
                                         a.onclick = () => {
                                             aq().then( () => {
                                                 const a = b.game;
@@ -12619,7 +12666,7 @@ function logToConsole(txt) {
                                         ;
                                         break;
                                     case 4:
-                                        c.innerHTML = fA + b.user + "</b> requested to be friend with you.",
+                                        notifyLine(c, b.user, " requested to be friend with you."),
                                         a.onclick = () => {
                                             a8.click()
                                         }
@@ -13392,7 +13439,7 @@ function logToConsole(txt) {
                     d.textContent = E || fQ,
                     e.textContent = z.email || fQ,
                     v.src = w.src = y(z.icon),
-                    a8.style.backgroundImage = `url('${v.src}')`,
+                    setAvatarButton(a8, v.src),
                     a8.style.borderRadius = "50%",
                     a8.style.border = "3px solid #999",
                     f.textContent = A,
@@ -13460,7 +13507,7 @@ function logToConsole(txt) {
                         const a = T(l)
                           , b = T(cf);
                         b.type = p,
-                        b.value = f.innerHTML,
+                        b.value = f.textContent,
                         b.minLength = 4,
                         b.maxLength = 20,
                         b.spellcheck = !1,
@@ -13521,7 +13568,7 @@ function logToConsole(txt) {
                         const b = T(l)
                           , c = T(cf);
                         c.type = p,
-                        c.value = a.innerHTML,
+                        c.value = a.textContent,
                         c.minLength = 1,
                         c.maxLength = 500,
                         c.placeholder = "Bio",
@@ -13569,7 +13616,7 @@ function logToConsole(txt) {
                         const a = T(l)
                           , b = T(cf);
                         b.type = p,
-                        b.value = d.innerHTML,
+                        b.value = d.textContent,
                         b.minLength = 2,
                         b.maxLength = 30,
                         b.spellcheck = !1,
@@ -13618,7 +13665,7 @@ function logToConsole(txt) {
                         const a = T(l)
                           , b = T(cf);
                         b.type = fT,
-                        b.value = e.innerHTML,
+                        b.value = e.textContent,
                         b.minLength = 6,
                         b.maxLength = 320,
                         b.spellcheck = !1,
